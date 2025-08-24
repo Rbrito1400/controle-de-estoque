@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTROLE DE ESTOQUE - Sistema VARD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        .logo-vard {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(45deg, #ffffff, #ff0000, #ffffff, #dc2626);
+            background-size: 400% 400%;
+            animation: gradientShift 4s ease infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 
+                0 0 15px rgba(255, 255, 255, 0.9),
+                0 0 25px rgba(255, 0, 0, 0.7),
+                0 0 35px rgba(255, 0, 0, 0.5),
+                2px 2px 8px rgba(0, 0, 0, 0.8);
+            transform: perspective(800px) rotateX(25deg) rotateY(-15deg) rotateZ(5deg);
+            filter: drop-shadow(4px 4px 8px rgba(0,0,0,0.6));
+            letter-spacing: 3px;
+        }
+        
+        .title-3d {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(45deg, #000000, #1a1a1a, #333333, #4d4d4d);
+            background-size: 400% 400%;
+            animation: gradientShift 3s ease infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 
+                2px 2px 4px rgba(0,0,0,0.5),
+                0 0 10px rgba(0, 0, 0, 0.3);
+            transform: perspective(800px) rotateX(10deg);
+            letter-spacing: 2px;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .logo-container {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 50%, #7f1d1d 100%);
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 
+                0 8px 20px rgba(220, 38, 38, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                0 0 20px rgba(255, 0, 0, 0.3);
+            transform: perspective(600px) rotateX(20deg) rotateY(-15deg) rotateZ(3deg);
+            animation: float 6s ease-in-out infinite;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: perspective(600px) rotateX(20deg) rotateY(-15deg) rotateZ(3deg) translateY(0px); }
+            50% { transform: perspective(600px) rotateX(20deg) rotateY(-15deg) rotateZ(3deg) translateY(-8px); }
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-form {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-form p-8 w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <div class="logo-container inline-block mb-4">
+                    <h1 class="logo-vard text-4xl font-black">VARD</h1>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Acesso Administrativo</h2>
+                <p class="text-gray-600">Sistema de Controle de Estoque</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Usuário</label>
+                    <input type="text" id="username" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Senha</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300">
+                    🔐 Entrar no Sistema
+                </button>
+                
+                <div class="text-center text-sm text-gray-600">
+                    <p>👤 <strong>Admin:</strong> admin / 123456</p>
+                    <p>📧 <strong>Funcionários:</strong> Use email e senha cadastrados</p>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button type="button" onclick="toggleCadastroForm()" class="text-blue-600 hover:text-blue-800 text-sm font-semibold">
+                        📝 Não tem conta? Cadastre-se aqui
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Formulário de Cadastro -->
+            <div id="cadastroUserForm" class="hidden mt-6 p-6 bg-white bg-opacity-90 rounded-lg border-2 border-blue-200">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 text-center">📝 Cadastro de Novo Usuário</h3>
+                <form id="newUserForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Nome Completo</label>
+                        <input type="text" id="newUserNome" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                        <input type="email" id="newUserEmail" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Senha</label>
+                        <input type="password" id="newUserSenha" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required minlength="6">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Confirmar Senha</label>
+                        <input type="password" id="newUserConfirmSenha" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required minlength="6">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Cargo</label>
+                        <select id="newUserCargo" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                            <option value="">Selecione seu cargo</option>
+                            <option value="Supervisor">Supervisor</option>
+                            <option value="Operador">Operador</option>
+                            <option value="Auxiliar">Auxiliar</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Setor</label>
+                        <select id="newUserSetor" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                            <option value="">Selecione seu setor</option>
+                            <option value="Limpeza Geral">Limpeza Geral</option>
+                            <option value="Almoxarifado">Almoxarifado</option>
+                            <option value="Manutenção">Manutenção</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300">
+                            ✅ Cadastrar
+                        </button>
+                        <button type="button" onclick="toggleCadastroForm()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300">
+                            ❌ Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sistema Principal -->
+    <div id="mainSystem" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-lg border-b-4 border-blue-500">
+            <div class="container mx-auto px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="logo-container">
+                            <h1 class="logo-vard text-2xl font-black">VARD</h1>
+                        </div>
+                        <div>
+                            <h1 class="title-3d text-2xl font-bold">CONTROLE DE ESTOQUE</h1>
+                            <p class="text-sm text-gray-600">Sistema Integrado de Gestão</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm text-gray-600" id="currentDateTime"></span>
+                            <div class="flex items-center space-x-1">
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Sistema sincronizado"></div>
+                                <span class="text-xs text-green-600 font-semibold">SYNC</span>
+                            </div>
+                        </div>
+                        <button onclick="generateReport()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+                            <span>📊</span>
+                            <span>Relatório PDF</span>
+                        </button>
+                        <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+                            <span>🚪</span>
+                            <span>Sair</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container mx-auto px-6 py-8">
+            <!-- Navigation Tabs -->
+            <div class="bg-white rounded-xl shadow-lg mb-8">
+                <div class="flex border-b">
+                    <button onclick="showTab('dashboard')" class="tab-btn px-6 py-4 font-semibold text-blue-600 border-b-2 border-blue-600" id="tab-dashboard">
+                        📊 Dashboard
+                    </button>
+                    <button onclick="showTab('estoque')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-estoque">
+                        📦 Estoque Geral
+                    </button>
+                    <button onclick="showTab('entrada')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-entrada">
+                        📥 Entrada
+                    </button>
+                    <button onclick="showTab('saida')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-saida">
+                        📤 Saída
+                    </button>
+                    <button onclick="showTab('cadastro')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-cadastro">
+                        📝 Cadastro
+                    </button>
+                    <button onclick="showTab('relatorios')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-relatorios">
+                        📋 Relatórios
+                    </button>
+                    <button onclick="showTab('admin')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600" id="tab-admin">
+                        👥 Administração
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Tab -->
+            <div id="dashboard-content" class="tab-content">
+
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-lg p-6 card-hover cursor-pointer" onclick="showCardDetails('produtos')">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-600 mb-2">Total de Produtos</p>
+                                <p class="text-3xl font-bold text-blue-600 mb-2" id="totalProdutos">0</p>
+                                <p class="text-xs text-gray-500">Clique para ver detalhes</p>
+                            </div>
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <span class="text-2xl">📦</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6 card-hover cursor-pointer" onclick="showCardDetails('entradas')">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-600 mb-2">Entradas Hoje</p>
+                                <p class="text-3xl font-bold text-green-600 mb-2" id="entradasHoje">0</p>
+                                <p class="text-xs text-gray-500">Clique para ver detalhes</p>
+                            </div>
+                            <div class="bg-green-100 p-3 rounded-full">
+                                <span class="text-2xl">📈</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6 card-hover cursor-pointer" onclick="showCardDetails('saidas')">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-600 mb-2">Saídas Hoje</p>
+                                <p class="text-3xl font-bold text-red-600 mb-2" id="saidasHoje">0</p>
+                                <p class="text-xs text-gray-500">Clique para ver detalhes</p>
+                            </div>
+                            <div class="bg-red-100 p-3 rounded-full">
+                                <span class="text-2xl">📉</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg p-6 card-hover cursor-pointer" onclick="showCardDetails('estoqueBaixo')">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-600 mb-2">Estoque Baixo</p>
+                                <p class="text-3xl font-bold text-yellow-600 mb-2" id="estoqueBaixo">0</p>
+                                <p class="text-xs text-gray-500">Clique para ver detalhes</p>
+                            </div>
+                            <div class="bg-yellow-100 p-3 rounded-full">
+                                <span class="text-2xl">⚠️</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo Rápido -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">📋 Resumo Rápido</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Produto</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Categoria</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Quantidade</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resumoTable">
+                                <!-- Dados serão inseridos aqui -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estoque Geral Tab -->
+            <div id="estoque-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-bold text-gray-800">📦 Estoque Geral</h3>
+                        <div class="flex space-x-2">
+                            <input type="text" id="searchEstoque" placeholder="Buscar produto..." class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <select id="filterCategoria" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <option value="">Todas as categorias</option>
+                                <option value="Detergentes">Detergentes</option>
+                                <option value="Desinfetantes">Desinfetantes</option>
+                                <option value="Papel">Papel</option>
+                                <option value="Utensílios">Utensílios</option>
+                                <option value="Equipamentos">Equipamentos</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">ID</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Produto</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Categoria</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Quantidade</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Unidade</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Estoque Mín.</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Status</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="estoqueGeralTable">
+                                <!-- Dados serão inseridos aqui -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entrada Tab -->
+            <div id="entrada-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Registrar Entrada de Material</h3>
+                    <form id="entradaForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Produto</label>
+                            <select id="produtoEntrada" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Selecione um produto</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Quantidade</label>
+                            <input type="number" id="quantidadeEntrada" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required min="1">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Data</label>
+                            <input type="date" id="dataEntrada" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Hora</label>
+                            <input type="time" id="horaEntrada" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Observações</label>
+                            <textarea id="obsEntrada" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold">
+                                ✅ Registrar Entrada
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Saída Tab -->
+            <div id="saida-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Registrar Saída de Material</h3>
+                    <form id="saidaForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Produto</label>
+                            <select id="produtoSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Selecione um produto</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Quantidade</label>
+                            <input type="number" id="quantidadeSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required min="1">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Data</label>
+                            <input type="date" id="dataSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Hora</label>
+                            <input type="time" id="horaSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Responsável</label>
+                            <input type="text" id="responsavelSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Setor</label>
+                            <select id="setorSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Selecione o setor</option>
+                                <option value="Limpeza Geral">Limpeza Geral</option>
+                                <option value="Banheiros">Banheiros</option>
+                                <option value="Cozinha">Cozinha</option>
+                                <option value="Escritórios">Escritórios</option>
+                                <option value="Área Externa">Área Externa</option>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Observações</label>
+                            <textarea id="obsSaida" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-semibold">
+                                📤 Registrar Saída
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Cadastro Tab -->
+            <div id="cadastro-content" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Cadastrar Novo Produto</h3>
+                    <form id="cadastroForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Nome do Produto</label>
+                            <input type="text" id="nomeProduto" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Categoria</label>
+                            <select id="categoriaProduto" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Selecione uma categoria</option>
+                                <option value="Detergentes">Detergentes</option>
+                                <option value="Desinfetantes">Desinfetantes</option>
+                                <option value="Papel">Papel</option>
+                                <option value="Utensílios">Utensílios</option>
+                                <option value="Equipamentos">Equipamentos</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Unidade de Medida</label>
+                            <select id="unidadeProduto" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Selecione a unidade</option>
+                                <option value="Litros">Litros</option>
+                                <option value="Unidades">Unidades</option>
+                                <option value="Pacotes">Pacotes</option>
+                                <option value="Caixas">Caixas</option>
+                                <option value="Kg">Quilogramas</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Estoque Mínimo</label>
+                            <input type="number" id="estoqueMinimo" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required min="1">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Descrição</label>
+                            <textarea id="descricaoProduto" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3"></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold">
+                                💾 Cadastrar Produto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Relatórios Tab -->
+            <div id="relatorios-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Filtros -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Filtros de Relatório</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Período</label>
+                                <select id="periodoRelatorio" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                    <option value="hoje">Hoje</option>
+                                    <option value="semana">Esta Semana</option>
+                                    <option value="mes">Este Mês</option>
+                                    <option value="personalizado">Período Personalizado</option>
+                                </select>
+                            </div>
+                            
+                            <div id="periodoPersonalizado" class="hidden space-y-4">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Data Inicial</label>
+                                    <input type="date" id="dataInicial" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Data Final</label>
+                                    <input type="date" id="dataFinal" class="w-full px-4 py-3 border border-gray-300 rounded-lg">
+                                </div>
+                            </div>
+                            
+                            <button onclick="gerarRelatorio()" class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-semibold">
+                                📊 Gerar Relatório
+                            </button>
+                            
+                            <button onclick="compartilharWhatsApp()" class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold">
+                                📱 Compartilhar no WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Resumo do Relatório -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Resumo do Período</h3>
+                        <div class="space-y-4" id="resumoRelatorio">
+                            <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                <span class="text-sm font-semibold text-gray-700">Total de Entradas:</span>
+                                <span class="text-lg font-bold text-green-600" id="totalEntradas">0</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                                <span class="text-sm font-semibold text-gray-700">Total de Saídas:</span>
+                                <span class="text-lg font-bold text-red-600" id="totalSaidas">0</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                                <span class="text-sm font-semibold text-gray-700">Produtos Movimentados:</span>
+                                <span class="text-lg font-bold text-blue-600" id="produtosMovimentados">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Administração Tab -->
+            <div id="admin-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cadastro de Funcionários -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-6">👥 Cadastrar Funcionário</h3>
+                        <form id="funcionarioForm" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Nome Completo</label>
+                                <input type="text" id="nomeFuncionario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                                <input type="email" id="emailFuncionario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Senha</label>
+                                <input type="password" id="senhaFuncionario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required minlength="6">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Cargo</label>
+                                <select id="cargoFuncionario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                    <option value="">Selecione o cargo</option>
+                                    <option value="Administrador">Administrador</option>
+                                    <option value="Supervisor">Supervisor</option>
+                                    <option value="Operador">Operador</option>
+                                    <option value="Auxiliar">Auxiliar</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">Setor</label>
+                                <select id="setorFuncionario" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                    <option value="">Selecione o setor</option>
+                                    <option value="Limpeza Geral">Limpeza Geral</option>
+                                    <option value="Almoxarifado">Almoxarifado</option>
+                                    <option value="Administração">Administração</option>
+                                    <option value="Manutenção">Manutenção</option>
+                                </select>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold">
+                                👤 Cadastrar Funcionário
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Lista de Funcionários -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">📋 Funcionários Cadastrados</h3>
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold" id="totalFuncionarios">0 funcionários</span>
+                        </div>
+                        
+                        <div class="space-y-3" id="listaFuncionarios">
+                            <!-- Lista será preenchida dinamicamente -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Configurações do Sistema -->
+                <div class="mt-6 bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">⚙️ Configurações do Sistema</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-gray-800 mb-2">📱 WhatsApp</h4>
+                            <p class="text-sm text-gray-600 mb-3">Configure o número para compartilhamento</p>
+                            <div class="space-y-2">
+                                <input type="tel" id="whatsappNumber" placeholder="(11) 99999-9999" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                                <button onclick="salvarWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg text-sm">
+                                    Salvar Número
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-gray-800 mb-2">🔄 Backup</h4>
+                            <p class="text-sm text-gray-600 mb-3">Faça backup dos dados</p>
+                            <div class="space-y-2">
+                                <button onclick="exportarDados()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm">
+                                    📥 Exportar Dados
+                                </button>
+                                <input type="file" id="importFile" accept=".json" class="hidden" onchange="importarDados(event)">
+                                <button onclick="document.getElementById('importFile').click()" class="w-full bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-sm">
+                                    📤 Importar Dados
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold text-gray-800 mb-2">🗑️ Limpeza</h4>
+                            <p class="text-sm text-gray-600 mb-3">Limpar dados antigos</p>
+                            <div class="space-y-2">
+                                <button onclick="limparMovimentacoes()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-lg text-sm">
+                                    🧹 Limpar Histórico
+                                </button>
+                                <button onclick="resetarSistema()" class="w-full bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm">
+                                    ⚠️ Reset Total
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes dos Cards -->
+    <div id="cardDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
+            <div class="flex items-center justify-between p-6 border-b">
+                <h3 id="modalTitle" class="text-xl font-bold text-gray-800"></h3>
+                <button onclick="closeCardDetails()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[70vh]">
+                <div id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // Sistema de Sincronização entre Janelas
+        class SyncManager {
+            constructor() {
+                this.listeners = new Map();
+                this.setupStorageListener();
+            }
+            
+            setupStorageListener() {
+                window.addEventListener('storage', (e) => {
+                    if (e.key && this.listeners.has(e.key)) {
+                        const callbacks = this.listeners.get(e.key);
+                        callbacks.forEach(callback => callback(e.newValue, e.oldValue));
+                    }
+                });
+            }
+            
+            subscribe(key, callback) {
+                if (!this.listeners.has(key)) {
+                    this.listeners.set(key, []);
+                }
+                this.listeners.get(key).push(callback);
+            }
+            
+            unsubscribe(key, callback) {
+                if (this.listeners.has(key)) {
+                    const callbacks = this.listeners.get(key);
+                    const index = callbacks.indexOf(callback);
+                    if (index > -1) {
+                        callbacks.splice(index, 1);
+                    }
+                }
+            }
+            
+            broadcast(key, data) {
+                localStorage.setItem(key, JSON.stringify(data));
+                // Trigger evento customizado para a janela atual
+                window.dispatchEvent(new CustomEvent('localDataChange', {
+                    detail: { key, data }
+                }));
+            }
+        }
+
+        // Banco de dados simulado (localStorage) com sincronização
+        class Database {
+            constructor() {
+                this.syncManager = new SyncManager();
+                this.produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+                this.movimentacoes = JSON.parse(localStorage.getItem('movimentacoes')) || [];
+                this.setupSyncListeners();
+                this.initSampleData();
+            }
+            
+            setupSyncListeners() {
+                // Sincronizar produtos
+                this.syncManager.subscribe('produtos', (newValue) => {
+                    this.produtos = JSON.parse(newValue || '[]');
+                    this.notifyProductChange();
+                });
+                
+                // Sincronizar movimentações
+                this.syncManager.subscribe('movimentacoes', (newValue) => {
+                    this.movimentacoes = JSON.parse(newValue || '[]');
+                    this.notifyMovementChange();
+                });
+                
+                // Sincronizar funcionários
+                this.syncManager.subscribe('funcionarios', () => {
+                    this.notifyEmployeeChange();
+                });
+                
+                // Sincronizar login/logout
+                this.syncManager.subscribe('isLoggedIn', (newValue) => {
+                    if (newValue === 'false' || newValue === null) {
+                        // Usuário fez logout em outra janela
+                        this.handleRemoteLogout();
+                    }
+                });
+                
+                // Listener para mudanças locais
+                window.addEventListener('localDataChange', (e) => {
+                    const { key, data } = e.detail;
+                    if (key === 'produtos') {
+                        this.notifyProductChange();
+                    } else if (key === 'movimentacoes') {
+                        this.notifyMovementChange();
+                    }
+                });
+            }
+            
+            notifyProductChange() {
+                // Atualizar interface quando produtos mudarem
+                if (typeof updateDashboard === 'function') updateDashboard();
+                if (typeof updateEstoqueGeral === 'function') updateEstoqueGeral();
+                if (typeof updateProdutoSelects === 'function') updateProdutoSelects();
+                showToast('📱 Dados sincronizados entre janelas!', 'info');
+            }
+            
+            notifyMovementChange() {
+                // Atualizar interface quando movimentações mudarem
+                if (typeof updateDashboard === 'function') updateDashboard();
+                showToast('📱 Movimentações sincronizadas!', 'info');
+            }
+            
+            notifyEmployeeChange() {
+                // Atualizar lista de funcionários
+                if (typeof updateListaFuncionarios === 'function') updateListaFuncionarios();
+                showToast('👥 Funcionários sincronizados!', 'info');
+            }
+            
+            handleRemoteLogout() {
+                // Fazer logout automático se usuário saiu em outra janela
+                if (localStorage.getItem('isLoggedIn') === 'false') {
+                    showToast('🚪 Sessão encerrada em outra janela', 'warning');
+                    setTimeout(() => {
+                        logout();
+                    }, 2000);
+                }
+            }
+            
+            initSampleData() {
+                if (this.produtos.length === 0) {
+                    this.produtos = [
+                        { id: 1, nome: 'Detergente Neutro', categoria: 'Detergentes', unidade: 'Litros', estoqueMinimo: 10, quantidade: 25, descricao: 'Detergente neutro para limpeza geral' },
+                        { id: 2, nome: 'Álcool 70%', categoria: 'Desinfetantes', unidade: 'Litros', estoqueMinimo: 5, quantidade: 15, descricao: 'Álcool para desinfecção' },
+                        { id: 3, nome: 'Papel Higiênico', categoria: 'Papel', unidade: 'Pacotes', estoqueMinimo: 20, quantidade: 45, descricao: 'Papel higiênico folha dupla' },
+                        { id: 4, nome: 'Vassoura', categoria: 'Utensílios', unidade: 'Unidades', estoqueMinimo: 3, quantidade: 8, descricao: 'Vassoura de cerdas sintéticas' },
+                        { id: 5, nome: 'Desinfetante', categoria: 'Desinfetantes', unidade: 'Litros', estoqueMinimo: 8, quantidade: 12, descricao: 'Desinfetante multiuso' },
+                        { id: 6, nome: 'Papel Toalha', categoria: 'Papel', unidade: 'Pacotes', estoqueMinimo: 15, quantidade: 30, descricao: 'Papel toalha absorvente' },
+                        { id: 7, nome: 'Sabão em Pó', categoria: 'Detergentes', unidade: 'Kg', estoqueMinimo: 5, quantidade: 18, descricao: 'Sabão em pó para roupas' },
+                        { id: 8, nome: 'Rodo', categoria: 'Utensílios', unidade: 'Unidades', estoqueMinimo: 2, quantidade: 6, descricao: 'Rodo para limpeza de pisos' }
+                    ];
+                    this.save();
+                }
+            }
+            
+            save() {
+                // Usar syncManager para broadcast das mudanças
+                this.syncManager.broadcast('produtos', this.produtos);
+                this.syncManager.broadcast('movimentacoes', this.movimentacoes);
+            }
+            
+            addProduto(produto) {
+                produto.id = Date.now();
+                produto.quantidade = 0;
+                this.produtos.push(produto);
+                this.save();
+                return produto;
+            }
+            
+            updateProduto(id, dadosAtualizados) {
+                const index = this.produtos.findIndex(p => p.id == id);
+                if (index !== -1) {
+                    this.produtos[index] = { ...this.produtos[index], ...dadosAtualizados };
+                    this.save();
+                    return this.produtos[index];
+                }
+                return null;
+            }
+            
+            deleteProduto(id) {
+                this.produtos = this.produtos.filter(p => p.id != id);
+                this.save();
+            }
+            
+            addMovimentacao(movimentacao) {
+                movimentacao.id = Date.now();
+                movimentacao.timestamp = new Date().toISOString();
+                this.movimentacoes.push(movimentacao);
+                
+                // Atualizar estoque
+                const produto = this.produtos.find(p => p.id == movimentacao.produtoId);
+                if (produto) {
+                    if (movimentacao.tipo === 'entrada') {
+                        produto.quantidade += parseInt(movimentacao.quantidade);
+                    } else {
+                        produto.quantidade -= parseInt(movimentacao.quantidade);
+                    }
+                }
+                
+                this.save();
+                return movimentacao;
+            }
+            
+            getProdutos() {
+                return this.produtos;
+            }
+            
+            getMovimentacoes() {
+                return this.movimentacoes;
+            }
+        }
+
+        // Instância do banco de dados
+        const db = new Database();
+
+        // Sistema de Login com Sincronização
+        function login(username, password) {
+            // Verificar admin padrão
+            if (username === 'admin' && password === '123456') {
+                const userData = {
+                    nome: 'Administrador',
+                    email: 'admin@vard.com',
+                    cargo: 'Administrador',
+                    setor: 'Administração'
+                };
+                
+                // Usar syncManager para sincronizar login
+                db.syncManager.broadcast('isLoggedIn', 'true');
+                db.syncManager.broadcast('currentUser', userData);
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainSystem').classList.remove('hidden');
+                init();
+                
+                // Notificar outras janelas sobre o login
+                showToast('🔐 Login sincronizado em todas as janelas!', 'success');
+                return true;
+            }
+            
+            // Verificar funcionários cadastrados
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            const funcionario = funcionarios.find(f => f.email === username && f.senha === password);
+            
+            if (funcionario) {
+                // Usar syncManager para sincronizar login
+                db.syncManager.broadcast('isLoggedIn', 'true');
+                db.syncManager.broadcast('currentUser', funcionario);
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainSystem').classList.remove('hidden');
+                init();
+                
+                // Notificar outras janelas sobre o login
+                showToast('🔐 Login sincronizado em todas as janelas!', 'success');
+                return true;
+            }
+            
+            return false;
+        }
+
+        function logout() {
+            // Usar syncManager para sincronizar logout
+            db.syncManager.broadcast('isLoggedIn', 'false');
+            localStorage.removeItem('currentUser');
+            
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainSystem').classList.add('hidden');
+            
+            // Notificar sobre logout
+            showToast('🚪 Logout sincronizado em todas as janelas!', 'warning');
+        }
+
+        function checkLogin() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            if (isLoggedIn === 'true') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainSystem').classList.remove('hidden');
+                init();
+                
+                // Configurar listeners de sincronização para login automático
+                setupLoginSyncListeners();
+            }
+        }
+        
+        function setupLoginSyncListeners() {
+            // Listener para login automático em outras janelas
+            db.syncManager.subscribe('isLoggedIn', (newValue) => {
+                if (newValue === 'true' && document.getElementById('loginScreen').style.display !== 'none') {
+                    // Fazer login automático
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('mainSystem').classList.remove('hidden');
+                    init();
+                    showToast('🔐 Login automático - sessão ativa em outra janela!', 'success');
+                }
+            });
+        }
+
+        // Funções de navegação
+        function showTab(tabName) {
+            // Esconder todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Remover classe ativa de todos os botões
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                btn.classList.add('text-gray-600');
+            });
+            
+            // Mostrar aba selecionada
+            document.getElementById(tabName + '-content').classList.remove('hidden');
+            
+            // Ativar botão selecionado
+            const activeBtn = document.getElementById('tab-' + tabName);
+            activeBtn.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+            activeBtn.classList.remove('text-gray-600');
+            
+            // Atualizar dados se necessário
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'estoque') {
+                updateEstoqueGeral();
+            } else if (tabName === 'entrada' || tabName === 'saida') {
+                updateProdutoSelects();
+            } else if (tabName === 'admin') {
+                updateListaFuncionarios();
+                // Carregar número do WhatsApp salvo
+                const whatsappNumber = localStorage.getItem('whatsappNumber');
+                if (whatsappNumber) {
+                    document.getElementById('whatsappNumber').value = whatsappNumber;
+                }
+            }
+        }
+
+        // Atualizar data e hora
+        function updateDateTime() {
+            const now = new Date();
+            const dateTimeString = now.toLocaleString('pt-BR');
+            document.getElementById('currentDateTime').textContent = dateTimeString;
+        }
+
+        // Atualizar dashboard
+        function updateDashboard() {
+            const produtos = db.getProdutos();
+            const movimentacoes = db.getMovimentacoes();
+            const hoje = new Date().toDateString();
+            
+            // Calcular estatísticas
+            const totalProdutos = produtos.length;
+            const entradasHoje = movimentacoes.filter(m => 
+                m.tipo === 'entrada' && new Date(m.timestamp).toDateString() === hoje
+            ).length;
+            const saidasHoje = movimentacoes.filter(m => 
+                m.tipo === 'saida' && new Date(m.timestamp).toDateString() === hoje
+            ).length;
+            const estoqueBaixo = produtos.filter(p => p.quantidade <= p.estoqueMinimo).length;
+            
+            // Atualizar cards
+            document.getElementById('totalProdutos').textContent = totalProdutos;
+            document.getElementById('entradasHoje').textContent = entradasHoje;
+            document.getElementById('saidasHoje').textContent = saidasHoje;
+            document.getElementById('estoqueBaixo').textContent = estoqueBaixo;
+            
+
+            
+            // Atualizar tabela de resumo
+            updateResumoTable();
+        }
+
+        // Atualizar tabela de resumo
+        function updateResumoTable() {
+            const produtos = db.getProdutos().slice(0, 5); // Mostrar apenas os primeiros 5
+            const tbody = document.getElementById('resumoTable');
+            
+            tbody.innerHTML = produtos.map(produto => {
+                const status = produto.quantidade <= produto.estoqueMinimo ? 
+                    '<span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Baixo</span>' :
+                    '<span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Normal</span>';
+                
+                return `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium">${produto.nome}</td>
+                        <td class="px-4 py-3">${produto.categoria}</td>
+                        <td class="px-4 py-3">${produto.quantidade} ${produto.unidade}</td>
+                        <td class="px-4 py-3">${status}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Atualizar estoque geral
+        function updateEstoqueGeral() {
+            const produtos = db.getProdutos();
+            const searchTerm = document.getElementById('searchEstoque').value.toLowerCase();
+            const categoriaFilter = document.getElementById('filterCategoria').value;
+            
+            let produtosFiltrados = produtos;
+            
+            if (searchTerm) {
+                produtosFiltrados = produtosFiltrados.filter(p => 
+                    p.nome.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (categoriaFilter) {
+                produtosFiltrados = produtosFiltrados.filter(p => 
+                    p.categoria === categoriaFilter
+                );
+            }
+            
+            const tbody = document.getElementById('estoqueGeralTable');
+            
+            tbody.innerHTML = produtosFiltrados.map(produto => {
+                const status = produto.quantidade <= produto.estoqueMinimo ? 
+                    '<span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Baixo</span>' :
+                    produto.quantidade <= produto.estoqueMinimo * 2 ?
+                    '<span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs">Médio</span>' :
+                    '<span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Normal</span>';
+                
+                return `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3 font-mono text-sm">#${produto.id}</td>
+                        <td class="px-4 py-3 font-medium">${produto.nome}</td>
+                        <td class="px-4 py-3">${produto.categoria}</td>
+                        <td class="px-4 py-3 font-bold ${produto.quantidade <= produto.estoqueMinimo ? 'text-red-600' : 'text-green-600'}">${produto.quantidade}</td>
+                        <td class="px-4 py-3">${produto.unidade}</td>
+                        <td class="px-4 py-3">${produto.estoqueMinimo}</td>
+                        <td class="px-4 py-3">${status}</td>
+                        <td class="px-4 py-3">
+                            <button onclick="editarProduto(${produto.id})" class="text-blue-600 hover:text-blue-800 mr-2">✏️</button>
+                            <button onclick="excluirProduto(${produto.id})" class="text-red-600 hover:text-red-800">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Editar produto
+        function editarProduto(id) {
+            const produto = db.getProdutos().find(p => p.id === id);
+            if (!produto) return;
+            
+            const novoNome = prompt('Nome do produto:', produto.nome);
+            if (novoNome && novoNome !== produto.nome) {
+                db.updateProduto(id, { nome: novoNome });
+                updateEstoqueGeral();
+                updateDashboard();
+                showToast('Produto atualizado com sucesso!');
+            }
+        }
+
+        // Excluir produto
+        function excluirProduto(id) {
+            const produto = db.getProdutos().find(p => p.id === id);
+            if (!produto) return;
+            
+            if (confirm(`Tem certeza que deseja excluir "${produto.nome}"?`)) {
+                db.deleteProduto(id);
+                updateEstoqueGeral();
+                updateDashboard();
+                showToast('Produto excluído com sucesso!');
+            }
+        }
+
+        // Atualizar selects de produtos
+        function updateProdutoSelects() {
+            const produtos = db.getProdutos();
+            const selectEntrada = document.getElementById('produtoEntrada');
+            const selectSaida = document.getElementById('produtoSaida');
+            
+            const options = produtos.map(produto => 
+                `<option value="${produto.id}">${produto.nome} (${produto.quantidade} ${produto.unidade})</option>`
+            ).join('');
+            
+            selectEntrada.innerHTML = '<option value="">Selecione um produto</option>' + options;
+            selectSaida.innerHTML = '<option value="">Selecione um produto</option>' + options;
+        }
+
+        // Mostrar toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            let bgColor = 'bg-green-500';
+            if (type === 'error') bgColor = 'bg-red-500';
+            else if (type === 'warning') bgColor = 'bg-yellow-500';
+            else if (type === 'info') bgColor = 'bg-blue-500';
+            
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform transition-transform duration-300 z-50 ${bgColor} text-white`;
+            
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+
+
+        // Funções de Cadastro de Usuário
+        function toggleCadastroForm() {
+            const cadastroForm = document.getElementById('cadastroUserForm');
+            const loginForm = document.getElementById('loginForm');
+            
+            if (cadastroForm.classList.contains('hidden')) {
+                cadastroForm.classList.remove('hidden');
+                loginForm.style.display = 'none';
+            } else {
+                cadastroForm.classList.add('hidden');
+                loginForm.style.display = 'block';
+            }
+        }
+
+        function cadastrarNovoUsuario(dadosUsuario) {
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            
+            // Verificar se email já existe
+            if (funcionarios.find(f => f.email === dadosUsuario.email)) {
+                showToast('Email já cadastrado! Use outro email.', 'error');
+                return false;
+            }
+            
+            // Verificar se senhas coincidem
+            if (dadosUsuario.senha !== dadosUsuario.confirmSenha) {
+                showToast('As senhas não coincidem!', 'error');
+                return false;
+            }
+            
+            // Criar novo usuário
+            const novoUsuario = {
+                id: Date.now(),
+                nome: dadosUsuario.nome,
+                email: dadosUsuario.email,
+                senha: dadosUsuario.senha,
+                cargo: dadosUsuario.cargo,
+                setor: dadosUsuario.setor,
+                dataCadastro: new Date().toISOString(),
+                status: 'ativo'
+            };
+            
+            funcionarios.push(novoUsuario);
+            
+            // Usar syncManager para sincronizar o novo usuário
+            db.syncManager.broadcast('funcionarios', funcionarios);
+            
+            showToast('Cadastro realizado e sincronizado! Você já pode fazer login em qualquer dispositivo.', 'success');
+            toggleCadastroForm(); // Voltar para tela de login
+            
+            // Limpar formulário
+            document.getElementById('newUserForm').reset();
+            
+            return true;
+        }
+
+        // Event Listeners
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (login(username, password)) {
+                showToast('Login realizado com sucesso!');
+            } else {
+                showToast('Usuário ou senha incorretos!', 'error');
+            }
+        });
+
+        // Event listener para cadastro de novo usuário
+        document.getElementById('newUserForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const dadosUsuario = {
+                nome: document.getElementById('newUserNome').value,
+                email: document.getElementById('newUserEmail').value,
+                senha: document.getElementById('newUserSenha').value,
+                confirmSenha: document.getElementById('newUserConfirmSenha').value,
+                cargo: document.getElementById('newUserCargo').value,
+                setor: document.getElementById('newUserSetor').value
+            };
+            
+            cadastrarNovoUsuario(dadosUsuario);
+        });
+
+        document.getElementById('cadastroForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const produto = {
+                nome: document.getElementById('nomeProduto').value,
+                categoria: document.getElementById('categoriaProduto').value,
+                unidade: document.getElementById('unidadeProduto').value,
+                estoqueMinimo: parseInt(document.getElementById('estoqueMinimo').value),
+                descricao: document.getElementById('descricaoProduto').value
+            };
+            
+            db.addProduto(produto);
+            showToast('Produto cadastrado com sucesso!');
+            this.reset();
+            updateDashboard();
+            updateEstoqueGeral();
+        });
+
+        document.getElementById('entradaForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const movimentacao = {
+                tipo: 'entrada',
+                produtoId: document.getElementById('produtoEntrada').value,
+                quantidade: parseInt(document.getElementById('quantidadeEntrada').value),
+                data: document.getElementById('dataEntrada').value,
+                hora: document.getElementById('horaEntrada').value,
+                observacoes: document.getElementById('obsEntrada').value
+            };
+            
+            db.addMovimentacao(movimentacao);
+            showToast('Entrada registrada com sucesso!');
+            this.reset();
+            updateDashboard();
+            updateProdutoSelects();
+            updateEstoqueGeral();
+        });
+
+        document.getElementById('saidaForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const produtoId = document.getElementById('produtoSaida').value;
+            const quantidade = parseInt(document.getElementById('quantidadeSaida').value);
+            const produto = db.getProdutos().find(p => p.id == produtoId);
+            
+            if (produto && produto.quantidade < quantidade) {
+                showToast('Quantidade insuficiente em estoque!', 'error');
+                return;
+            }
+            
+            const movimentacao = {
+                tipo: 'saida',
+                produtoId: produtoId,
+                quantidade: quantidade,
+                data: document.getElementById('dataSaida').value,
+                hora: document.getElementById('horaSaida').value,
+                responsavel: document.getElementById('responsavelSaida').value,
+                setor: document.getElementById('setorSaida').value,
+                observacoes: document.getElementById('obsSaida').value
+            };
+            
+            db.addMovimentacao(movimentacao);
+            showToast('Saída registrada com sucesso!');
+            this.reset();
+            updateDashboard();
+            updateProdutoSelects();
+            updateEstoqueGeral();
+        });
+
+        document.getElementById('periodoRelatorio').addEventListener('change', function() {
+            const periodoPersonalizado = document.getElementById('periodoPersonalizado');
+            if (this.value === 'personalizado') {
+                periodoPersonalizado.classList.remove('hidden');
+            } else {
+                periodoPersonalizado.classList.add('hidden');
+            }
+        });
+
+        // Event listener para cadastro de funcionários
+        document.getElementById('funcionarioForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const funcionario = {
+                nome: document.getElementById('nomeFuncionario').value,
+                email: document.getElementById('emailFuncionario').value,
+                senha: document.getElementById('senhaFuncionario').value,
+                cargo: document.getElementById('cargoFuncionario').value,
+                setor: document.getElementById('setorFuncionario').value
+            };
+            
+            if (cadastrarFuncionario(funcionario)) {
+                this.reset();
+            }
+        });
+
+        // Filtros do estoque geral
+        document.getElementById('searchEstoque').addEventListener('input', updateEstoqueGeral);
+        document.getElementById('filterCategoria').addEventListener('change', updateEstoqueGeral);
+
+        // Gerar relatório PDF
+        function generateReport() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Cabeçalho
+            doc.setFontSize(20);
+            doc.text('Relatório de Estoque - VARD', 20, 30);
+            
+            doc.setFontSize(12);
+            doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 20, 45);
+            
+            // Dados do estoque
+            const produtos = db.getProdutos();
+            const tableData = produtos.map(produto => [
+                produto.id.toString(),
+                produto.nome,
+                produto.categoria,
+                produto.quantidade.toString(),
+                produto.unidade,
+                produto.quantidade <= produto.estoqueMinimo ? 'Baixo' : 'Normal'
+            ]);
+            
+            doc.autoTable({
+                head: [['ID', 'Produto', 'Categoria', 'Quantidade', 'Unidade', 'Status']],
+                body: tableData,
+                startY: 60,
+                styles: { fontSize: 10 },
+                headStyles: { fillColor: [59, 130, 246] }
+            });
+            
+            // Salvar PDF
+            doc.save(`relatorio-estoque-${new Date().toISOString().split('T')[0]}.pdf`);
+            showToast('Relatório PDF gerado com sucesso!');
+        }
+
+        // Gerar relatório por período
+        function gerarRelatorio() {
+            const periodo = document.getElementById('periodoRelatorio').value;
+            const movimentacoes = db.getMovimentacoes();
+            let dataInicio, dataFim;
+            
+            const hoje = new Date();
+            
+            switch(periodo) {
+                case 'hoje':
+                    dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+                    dataFim = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+                    break;
+                case 'semana':
+                    dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 7);
+                    dataFim = hoje;
+                    break;
+                case 'mes':
+                    dataInicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+                    dataFim = hoje;
+                    break;
+                case 'personalizado':
+                    dataInicio = new Date(document.getElementById('dataInicial').value);
+                    dataFim = new Date(document.getElementById('dataFinal').value);
+                    break;
+            }
+            
+            const movimentacoesFiltradas = movimentacoes.filter(m => {
+                const dataMovimentacao = new Date(m.timestamp);
+                return dataMovimentacao >= dataInicio && dataMovimentacao <= dataFim;
+            });
+            
+            const entradas = movimentacoesFiltradas.filter(m => m.tipo === 'entrada');
+            const saidas = movimentacoesFiltradas.filter(m => m.tipo === 'saida');
+            const produtosUnicos = [...new Set(movimentacoesFiltradas.map(m => m.produtoId))];
+            
+            document.getElementById('totalEntradas').textContent = entradas.length;
+            document.getElementById('totalSaidas').textContent = saidas.length;
+            document.getElementById('produtosMovimentados').textContent = produtosUnicos.length;
+            
+            showToast('Relatório atualizado!');
+        }
+
+        // Compartilhar no WhatsApp
+        function compartilharWhatsApp() {
+            const produtos = db.getProdutos();
+            const estoqueBaixo = produtos.filter(p => p.quantidade <= p.estoqueMinimo);
+            const whatsappNumber = localStorage.getItem('whatsappNumber') || '';
+            
+            let mensagem = `🏢 *Relatório VARD - Controle de Estoque*\n`;
+            mensagem += `📅 ${new Date().toLocaleDateString('pt-BR')}\n\n`;
+            mensagem += `📊 *Resumo do Estoque:*\n`;
+            mensagem += `• Total de produtos: ${produtos.length}\n`;
+            mensagem += `• Produtos com estoque baixo: ${estoqueBaixo.length}\n\n`;
+            
+            if (estoqueBaixo.length > 0) {
+                mensagem += `⚠️ *Produtos com estoque baixo:*\n`;
+                estoqueBaixo.forEach(produto => {
+                    mensagem += `• ${produto.nome}: ${produto.quantidade} ${produto.unidade}\n`;
+                });
+            }
+            
+            // Se há número configurado, usar ele, senão abrir seletor
+            const url = whatsappNumber ? 
+                `https://wa.me/${whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(mensagem)}` :
+                `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+            
+            window.open(url, '_blank');
+        }
+
+        // Funções de Administração
+        function cadastrarFuncionario(funcionario) {
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            
+            // Verificar se email já existe
+            if (funcionarios.find(f => f.email === funcionario.email)) {
+                showToast('Email já cadastrado!', 'error');
+                return false;
+            }
+            
+            funcionario.id = Date.now();
+            funcionario.dataCadastro = new Date().toISOString();
+            funcionarios.push(funcionario);
+            
+            // Usar syncManager para sincronizar funcionários
+            db.syncManager.broadcast('funcionarios', funcionarios);
+            updateListaFuncionarios();
+            showToast('Funcionário cadastrado e sincronizado!');
+            return true;
+        }
+
+        function updateListaFuncionarios() {
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            const lista = document.getElementById('listaFuncionarios');
+            const total = document.getElementById('totalFuncionarios');
+            
+            total.textContent = `${funcionarios.length} funcionário${funcionarios.length !== 1 ? 's' : ''}`;
+            
+            if (funcionarios.length === 0) {
+                lista.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum funcionário cadastrado</p>';
+                return;
+            }
+            
+            lista.innerHTML = funcionarios.map(funcionario => `
+                <div class="bg-gray-50 p-4 rounded-lg flex items-center justify-between">
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-gray-800">${funcionario.nome}</h4>
+                        <p class="text-sm text-gray-600">${funcionario.email}</p>
+                        <div class="flex space-x-4 mt-1">
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">${funcionario.cargo}</span>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">${funcionario.setor}</span>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="editarFuncionario(${funcionario.id})" class="text-blue-600 hover:text-blue-800 p-2">
+                            ✏️
+                        </button>
+                        <button onclick="excluirFuncionario(${funcionario.id})" class="text-red-600 hover:text-red-800 p-2">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editarFuncionario(id) {
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            const funcionario = funcionarios.find(f => f.id === id);
+            if (!funcionario) return;
+            
+            const novoNome = prompt('Nome do funcionário:', funcionario.nome);
+            if (novoNome && novoNome !== funcionario.nome) {
+                funcionario.nome = novoNome;
+                // Usar syncManager para sincronizar mudanças
+                db.syncManager.broadcast('funcionarios', funcionarios);
+                updateListaFuncionarios();
+                showToast('Funcionário atualizado e sincronizado!');
+            }
+        }
+
+        function excluirFuncionario(id) {
+            const funcionarios = JSON.parse(localStorage.getItem('funcionarios')) || [];
+            const funcionario = funcionarios.find(f => f.id === id);
+            if (!funcionario) return;
+            
+            if (confirm(`Excluir funcionário "${funcionario.nome}"?`)) {
+                const novosFuncionarios = funcionarios.filter(f => f.id !== id);
+                // Usar syncManager para sincronizar mudanças
+                db.syncManager.broadcast('funcionarios', novosFuncionarios);
+                updateListaFuncionarios();
+                showToast('Funcionário excluído e sincronizado!');
+            }
+        }
+
+        function salvarWhatsApp() {
+            const numero = document.getElementById('whatsappNumber').value;
+            if (numero) {
+                localStorage.setItem('whatsappNumber', numero);
+                showToast('Número do WhatsApp salvo!');
+            }
+        }
+
+        function exportarDados() {
+            const dados = {
+                produtos: db.getProdutos(),
+                movimentacoes: db.getMovimentacoes(),
+                funcionarios: JSON.parse(localStorage.getItem('funcionarios')) || [],
+                configuracoes: {
+                    whatsappNumber: localStorage.getItem('whatsappNumber') || '',
+                    cardSettings: JSON.parse(localStorage.getItem('cardSettings')) || {}
+                },
+                dataExportacao: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup-vard-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Backup exportado com sucesso!');
+        }
+
+        function importarDados(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const dados = JSON.parse(e.target.result);
+                    
+                    if (confirm('Importar dados? Isso substituirá todos os dados atuais.')) {
+                        // Importar produtos
+                        if (dados.produtos) {
+                            localStorage.setItem('produtos', JSON.stringify(dados.produtos));
+                        }
+                        
+                        // Importar movimentações
+                        if (dados.movimentacoes) {
+                            localStorage.setItem('movimentacoes', JSON.stringify(dados.movimentacoes));
+                        }
+                        
+                        // Importar funcionários
+                        if (dados.funcionarios) {
+                            localStorage.setItem('funcionarios', JSON.stringify(dados.funcionarios));
+                        }
+                        
+                        // Importar configurações
+                        if (dados.configuracoes) {
+                            if (dados.configuracoes.whatsappNumber) {
+                                localStorage.setItem('whatsappNumber', dados.configuracoes.whatsappNumber);
+                                document.getElementById('whatsappNumber').value = dados.configuracoes.whatsappNumber;
+                            }
+                            if (dados.configuracoes.cardSettings) {
+                                localStorage.setItem('cardSettings', JSON.stringify(dados.configuracoes.cardSettings));
+                            }
+                        }
+                        
+                        // Recarregar dados
+                        location.reload();
+                    }
+                } catch (error) {
+                    showToast('Erro ao importar dados!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function limparMovimentacoes() {
+            if (confirm('Limpar todo o histórico de movimentações?')) {
+                localStorage.setItem('movimentacoes', JSON.stringify([]));
+                showToast('Histórico limpo!');
+                updateDashboard();
+            }
+        }
+
+        function resetarSistema() {
+            if (confirm('ATENÇÃO: Isso apagará TODOS os dados do sistema. Continuar?')) {
+                if (confirm('Tem certeza absoluta? Esta ação não pode ser desfeita!')) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            }
+        }
+
+        // Mostrar detalhes dos cards
+        function showCardDetails(tipo) {
+            const modal = document.getElementById('cardDetailsModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalContent = document.getElementById('modalContent');
+            
+            let title = '';
+            let content = '';
+            
+            switch(tipo) {
+                case 'produtos':
+                    title = '📦 Detalhes dos Produtos';
+                    content = generateProdutosDetails();
+                    break;
+                case 'entradas':
+                    title = '📈 Entradas de Hoje';
+                    content = generateEntradasDetails();
+                    break;
+                case 'saidas':
+                    title = '📉 Saídas de Hoje';
+                    content = generateSaidasDetails();
+                    break;
+                case 'estoqueBaixo':
+                    title = '⚠️ Produtos com Estoque Baixo';
+                    content = generateEstoqueBaixoDetails();
+                    break;
+            }
+            
+            modalTitle.textContent = title;
+            modalContent.innerHTML = content;
+            modal.classList.remove('hidden');
+        }
+
+        // Fechar modal de detalhes
+        function closeCardDetails() {
+            document.getElementById('cardDetailsModal').classList.add('hidden');
+        }
+
+        // Gerar detalhes dos produtos
+        function generateProdutosDetails() {
+            const produtos = db.getProdutos();
+            
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-gray-600">Total de produtos cadastrados: <strong>${produtos.length}</strong></p>
+                        <button onclick="closeCardDetails(); showTab('cadastro')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">
+                            + Cadastrar Novo
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="border px-4 py-2 text-left">Produto</th>
+                                    <th class="border px-4 py-2 text-left">Categoria</th>
+                                    <th class="border px-4 py-2 text-left">Quantidade</th>
+                                    <th class="border px-4 py-2 text-left">Unidade</th>
+                                    <th class="border px-4 py-2 text-left">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${produtos.map(produto => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="border px-4 py-2 font-medium">${produto.nome}</td>
+                                        <td class="border px-4 py-2">${produto.categoria}</td>
+                                        <td class="border px-4 py-2 font-bold ${produto.quantidade <= produto.estoqueMinimo ? 'text-red-600' : 'text-green-600'}">${produto.quantidade}</td>
+                                        <td class="border px-4 py-2">${produto.unidade}</td>
+                                        <td class="border px-4 py-2">
+                                            <button onclick="editQuantidade(${produto.id})" class="text-blue-600 hover:text-blue-800 mr-2">✏️ Editar</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Gerar detalhes das entradas
+        function generateEntradasDetails() {
+            const movimentacoes = db.getMovimentacoes();
+            const produtos = db.getProdutos();
+            const hoje = new Date().toDateString();
+            
+            const entradasHoje = movimentacoes.filter(m => 
+                m.tipo === 'entrada' && new Date(m.timestamp).toDateString() === hoje
+            );
+            
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-gray-600">Entradas registradas hoje: <strong>${entradasHoje.length}</strong></p>
+                        <button onclick="closeCardDetails(); showTab('entrada')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm">
+                            + Nova Entrada
+                        </button>
+                    </div>
+                    ${entradasHoje.length === 0 ? 
+                        '<p class="text-gray-500 text-center py-8">Nenhuma entrada registrada hoje.</p>' :
+                        `<div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50">
+                                        <th class="border px-4 py-2 text-left">Produto</th>
+                                        <th class="border px-4 py-2 text-left">Quantidade</th>
+                                        <th class="border px-4 py-2 text-left">Hora</th>
+                                        <th class="border px-4 py-2 text-left">Observações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${entradasHoje.map(entrada => {
+                                        const produto = produtos.find(p => p.id == entrada.produtoId);
+                                        return `
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="border px-4 py-2 font-medium">${produto ? produto.nome : 'Produto não encontrado'}</td>
+                                                <td class="border px-4 py-2 text-green-600 font-bold">+${entrada.quantidade}</td>
+                                                <td class="border px-4 py-2">${entrada.hora}</td>
+                                                <td class="border px-4 py-2">${entrada.observacoes || '-'}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                </div>
+            `;
+        }
+
+        // Gerar detalhes das saídas
+        function generateSaidasDetails() {
+            const movimentacoes = db.getMovimentacoes();
+            const produtos = db.getProdutos();
+            const hoje = new Date().toDateString();
+            
+            const saidasHoje = movimentacoes.filter(m => 
+                m.tipo === 'saida' && new Date(m.timestamp).toDateString() === hoje
+            );
+            
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-gray-600">Saídas registradas hoje: <strong>${saidasHoje.length}</strong></p>
+                        <button onclick="closeCardDetails(); showTab('saida')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm">
+                            + Nova Saída
+                        </button>
+                    </div>
+                    ${saidasHoje.length === 0 ? 
+                        '<p class="text-gray-500 text-center py-8">Nenhuma saída registrada hoje.</p>' :
+                        `<div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50">
+                                        <th class="border px-4 py-2 text-left">Produto</th>
+                                        <th class="border px-4 py-2 text-left">Quantidade</th>
+                                        <th class="border px-4 py-2 text-left">Responsável</th>
+                                        <th class="border px-4 py-2 text-left">Setor</th>
+                                        <th class="border px-4 py-2 text-left">Hora</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${saidasHoje.map(saida => {
+                                        const produto = produtos.find(p => p.id == saida.produtoId);
+                                        return `
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="border px-4 py-2 font-medium">${produto ? produto.nome : 'Produto não encontrado'}</td>
+                                                <td class="border px-4 py-2 text-red-600 font-bold">-${saida.quantidade}</td>
+                                                <td class="border px-4 py-2">${saida.responsavel}</td>
+                                                <td class="border px-4 py-2">${saida.setor}</td>
+                                                <td class="border px-4 py-2">${saida.hora}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                </div>
+            `;
+        }
+
+        // Gerar detalhes do estoque baixo
+        function generateEstoqueBaixoDetails() {
+            const produtos = db.getProdutos();
+            const estoqueBaixo = produtos.filter(p => p.quantidade <= p.estoqueMinimo);
+            
+            return `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <p class="text-gray-600">Produtos com estoque baixo: <strong>${estoqueBaixo.length}</strong></p>
+                        <button onclick="closeCardDetails(); showTab('entrada')" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm">
+                            + Repor Estoque
+                        </button>
+                    </div>
+                    ${estoqueBaixo.length === 0 ? 
+                        '<p class="text-green-600 text-center py-8 font-semibold">🎉 Todos os produtos estão com estoque adequado!</p>' :
+                        `<div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-red-50">
+                                        <th class="border px-4 py-2 text-left">Produto</th>
+                                        <th class="border px-4 py-2 text-left">Categoria</th>
+                                        <th class="border px-4 py-2 text-left">Quantidade Atual</th>
+                                        <th class="border px-4 py-2 text-left">Estoque Mínimo</th>
+                                        <th class="border px-4 py-2 text-left">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${estoqueBaixo.map(produto => `
+                                        <tr class="hover:bg-red-50">
+                                            <td class="border px-4 py-2 font-medium">${produto.nome}</td>
+                                            <td class="border px-4 py-2">${produto.categoria}</td>
+                                            <td class="border px-4 py-2 text-red-600 font-bold">${produto.quantidade} ${produto.unidade}</td>
+                                            <td class="border px-4 py-2">${produto.estoqueMinimo} ${produto.unidade}</td>
+                                            <td class="border px-4 py-2">
+                                                <button onclick="editQuantidade(${produto.id})" class="text-blue-600 hover:text-blue-800 mr-2">✏️ Editar</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                </div>
+            `;
+        }
+
+        // Editar quantidade do produto
+        function editQuantidade(produtoId) {
+            const produto = db.getProdutos().find(p => p.id === produtoId);
+            if (!produto) return;
+            
+            const novaQuantidade = prompt(`Editar quantidade de "${produto.nome}":\nQuantidade atual: ${produto.quantidade} ${produto.unidade}`, produto.quantidade);
+            
+            if (novaQuantidade !== null && !isNaN(novaQuantidade) && parseInt(novaQuantidade) >= 0) {
+                db.updateProduto(produtoId, { quantidade: parseInt(novaQuantidade) });
+                updateDashboard();
+                updateEstoqueGeral();
+                
+                // Atualizar o modal se estiver aberto
+                const modal = document.getElementById('cardDetailsModal');
+                if (!modal.classList.contains('hidden')) {
+                    // Recarregar o conteúdo do modal
+                    const modalTitle = document.getElementById('modalTitle').textContent;
+                    if (modalTitle.includes('Produtos')) {
+                        showCardDetails('produtos');
+                    } else if (modalTitle.includes('Estoque Baixo')) {
+                        showCardDetails('estoqueBaixo');
+                    }
+                }
+                
+                showToast('Quantidade atualizada com sucesso!');
+            }
+        }
+
+        // Inicializar aplicação
+        function init() {
+            // Definir datas padrão
+            const hoje = new Date();
+            const dataHoje = hoje.toISOString().split('T')[0];
+            const horaAtual = hoje.toTimeString().split(' ')[0].substring(0, 5);
+            
+            document.getElementById('dataEntrada').value = dataHoje;
+            document.getElementById('horaEntrada').value = horaAtual;
+            document.getElementById('dataSaida').value = dataHoje;
+            document.getElementById('horaSaida').value = horaAtual;
+            
+
+            
+            // Atualizar interface
+            updateDateTime();
+            updateDashboard();
+            updateProdutoSelects();
+            updateEstoqueGeral();
+            
+            // Atualizar data/hora a cada minuto
+            setInterval(updateDateTime, 60000);
+        }
+
+        // Verificar login ao carregar a página
+        document.addEventListener('DOMContentLoaded', checkLogin);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9742fa27959a6f83',t:'MTc1NjAzOTg0NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
